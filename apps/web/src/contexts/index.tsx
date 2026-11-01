@@ -57,9 +57,20 @@ export function QueryProvider({ children, colorScheme, themeMode, setThemeMode }
   const endpointURL = useStore(endpointURLAtom)
   const token = useStore(tokenAtom)
 
-  // One cache per endpoint and token. Query observers keep the client they
-  // were created with, so the provider is keyed too: an identity change
-  // remounts the consumers instead of leaving them on the retired cache.
+  // One cache per endpoint and token. A new identity builds a new QueryClient;
+  // the effect below clears the retired one, so no stale cache survives a token
+  // or endpoint change.
+  //
+  // The provider is deliberately NOT keyed by identity. React remounts a keyed
+  // subtree from scratch when the key changes, and that subtree holds the whole
+  // app: the Toaster and the Router with the current page. After login
+  // (tokenAtom.set) the identity changes, so a keyed provider tore down the
+  // app: the setup wizard lost its step state and jumped back to step 1, and
+  // the "login succeeded" toast was unmounted before it could be seen. That is
+  // the step1 <-> step2 loop.
+  //
+  // React Query already handles a client swap: useQuery re-subscribes to the
+  // new client and refetches, so consumers do not need to be remounted.
   const identity = `${endpointURL}|${token}`
   const queryClient = useMemo(() => new QueryClient(), [identity])
 
@@ -119,7 +130,7 @@ export function QueryProvider({ children, colorScheme, themeMode, setThemeMode }
 
   return (
     <ColorSchemeContext value={colorSchemeContextValue}>
-      <QueryClientProvider key={identity} client={queryClient}>
+      <QueryClientProvider client={queryClient}>
         <GQLQueryClientProvider client={gqlClient}>{children}</GQLQueryClientProvider>
       </QueryClientProvider>
     </ColorSchemeContext>
