@@ -50,6 +50,9 @@ jobs:
       GOARCH: amd64
       GOAMD64: v1
       CGO_ENABLED: "0"
+      # wing 是 archived 的上游 submodule，go.mod 停在 go 1.26 时代；dae tip 引入的新依赖
+      # 会让 go 报 "updates to go.mod needed"。allow 构建期更新模块图（不改仓库内容）。
+      GOFLAGS: "-mod=mod"
     outputs:
       dae_core: ${{ steps.pin.outputs.sha }}
       pin_current: ${{ steps.pin.outputs.current }}
