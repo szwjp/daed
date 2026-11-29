@@ -41,6 +41,10 @@ jobs:
   build:
     runs-on: ubuntu-latest
     timeout-minutes: 30
+    # 失败诊断要把日志贴到 issue；默认 permissions 是只读，不给 issues:write 会 403。
+    permissions:
+      contents: read
+      issues: write
     env:
       GOOS: linux
       GOARCH: amd64
